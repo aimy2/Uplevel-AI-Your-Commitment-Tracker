@@ -22,12 +22,21 @@ This demo is hosted on Azure Container Apps using limited Azure free-trial credi
 
 ![Weekly anonymous leaderboard and private archive](./screenshots/leaderboard.png)
 
+### Local Ollama chatbot
+
+![Local chatbot and its device-only memory](./screenshots/local-ollama-chat.png)
+
 ## Stack
 
 - React + Vite frontend.
 - FastAPI backend using the Supabase Python package.
 - Supabase Auth and Postgres for account, task, reflection, and leaderboard data; AI chat is stored in the browser only.
 - Backend-configured AI API, with optional Ollama support.
+
+## AI by version
+
+- **Local chatbot:** Set `CHAT_PROVIDER=ollama` to run the separate chatbot and its memory summaries through Ollama on your computer, using `gemma4:e4b`. Ollama must be running locally. Chat history and summaries stay in that browser's local storage.
+- **Deployed app:** The per-task AI challenger calls the Google Gemini API from the backend. The chatbot is disabled in the hosted version (`CHAT_PROVIDER=disabled`); it does not run Ollama or send chatbot messages to Google.
 
 ## 1. Set up Supabase
 
