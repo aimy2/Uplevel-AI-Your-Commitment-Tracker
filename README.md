@@ -2,19 +2,25 @@
 
 A personal daily quest tracker for Assignment 5: Called It. Plan tomorrow's tasks, record whether you kept each promise, and review your commitment over time. Opt in to share your anonymous weekly score on the leaderboard, compare it with other participants, and reflect on your consistency; your tasks and real identity stay private. The per-task AI challenger and the separate, memory-enabled chat partner have different prompts and never share conversation context.
 
+## Live deployment
+
+[Open Uplevel AI](https://uplevel-web.kindwater-16ff05a8.eastus.azurecontainerapps.io/)
+
+This demo is hosted on Azure Container Apps using limited Azure free-trial credits. If the credits expire and the subscription is not upgraded, the deployment will stop running and this link will no longer work.
+
 ## Screenshots
 
 ### Sign-up and privacy
 
-![Sign-up screen with anonymous leaderboard sharing option](./screenshots/signup.jpg)
+![Uplevel AI sign-in screen](./screenshots/signup.png)
 
 ### Daily quests and AI challenger
 
-![Daily quests page with task challenges and progress](./screenshots/daily-quests.jpg)
+![Daily quests page with task challenges and progress](./screenshots/daily-quests.png)
 
 ### Anonymous leaderboard
 
-![Weekly anonymous leaderboard and private archive](./screenshots/leaderboard.jpg)
+![Weekly anonymous leaderboard and private archive](./screenshots/leaderboard.png)
 
 ## Stack
 
