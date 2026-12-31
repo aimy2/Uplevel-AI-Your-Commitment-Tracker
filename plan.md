@@ -26,6 +26,15 @@ Build a personalized daily task and commitment tracker for Assignment 5, “Call
 - **Database and authentication:** Supabase, accessed for application data through the backend and the Supabase Python package.
 - **AI:** A backend provider setting supports the required AI API and optional local Ollama model. Keep provider keys and Supabase service credentials in the backend `.env` file only.
 
+## Local Docker development
+
+- Docker Compose builds and runs the FastAPI backend and the React frontend, served as static files by unprivileged Nginx.
+- Supply backend secrets from the untracked `backend/.env`; supply frontend build-time Supabase URL and public anon key from `frontend/.env.local`. Never bake backend service-role or AI API keys into the frontend image.
+- Keep Supabase hosted. Keep Ollama on the host machine and point the backend container to it with `host.docker.internal`.
+- Use `docker compose --env-file frontend/.env.local up --build` from the project root; the frontend is at `http://localhost:5173`, and the API is at `http://localhost:8000`.
+- Use `docker compose down` to stop and remove the application containers. This local setup does not deploy the app or turn off Docker Desktop.
+- `.dockerignore` excludes environment files, local dependency folders, and generated build output from Docker build contexts.
+
 ## Database plan
 
 All persistent application data will be in Supabase. The exact schema and constraints will be defined in `table.sql`.
@@ -161,7 +170,7 @@ Build a responsive single-page application that calls the backend rather than qu
 
 ## Deferred next stage: deployment
 
-Do not deploy or add deployment configuration during the current local build/test stage. After the user has run the app, reviewed the behavior, and approved deployment, plan and implement:
+Docker Compose is for local development and testing only; it is not production deployment configuration. After the user has run the app, reviewed the behavior, and approved deployment, plan and implement:
 
 - Select hosting for the React frontend and FastAPI backend; confirm the target provider and cost limits first.
 - Configure production Supabase URL/keys, AI API key (for per-task challenges only), exact CORS origin, HTTPS, timezone/reset time, and scheduler secret in the host's secret manager.

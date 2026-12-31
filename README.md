@@ -102,6 +102,24 @@ npm test
 npm run build
 ```
 
+## Run locally with Docker
+
+Start Docker Desktop, configure `backend\.env` and `frontend\.env.local` as described above, then run this from the project folder:
+
+```powershell
+docker compose --env-file frontend/.env.local up --build
+```
+
+Open the frontend at `http://localhost:5173`. The API is available at `http://localhost:8000` and its health check is `http://localhost:8000/health`. Compose builds the React frontend and FastAPI backend; Supabase remains hosted, and optional Ollama chat uses the Ollama server running on the host computer. The backend container connects to it through `host.docker.internal`.
+
+Stop and remove the app containers with:
+
+```powershell
+docker compose down
+```
+
+This does not turn off Docker Desktop. The frontend Supabase URL and anon key are build-time configuration; never put the backend service-role key or AI API key in frontend variables.
+
 ## Features
 
 - Daily next-day task lists with exactly five categories: Mental, Physical, Side Skill, Religion, and Money.
