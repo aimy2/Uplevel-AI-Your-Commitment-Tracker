@@ -76,6 +76,35 @@ class ApiWorkflowTests(unittest.TestCase):
         self.assertTrue(response.json()["challenge_unavailable"])
         self.assertEqual(len(self.database.tables["predictions"]), 1)
 
+    def test_ai_completion_retries_once_after_provider_503(self):
+        request = main.httpx.Request("POST", "https://example.com/chat/completions")
+        responses = [
+            main.httpx.Response(503, request=request),
+            main.httpx.Response(
+                200,
+                json={"choices": [{"message": {"content": "Challenge reply"}}]},
+                request=request,
+            ),
+        ]
+        with (
+            patch.dict(
+                "os.environ",
+                {
+                    "AI_PROVIDER": "api",
+                    "AI_API_KEY": "test-key",
+                    "AI_API_URL": "https://example.com/chat/completions",
+                    "AI_MODEL": "test-model",
+                },
+            ),
+            patch("main.httpx.post", side_effect=responses) as post,
+            patch("main.time.sleep") as sleep,
+        ):
+            result = main.ai_completion([{"role": "user", "content": "Test"}])
+
+        self.assertEqual(result, "Challenge reply")
+        self.assertEqual(post.call_count, 2)
+        sleep.assert_called_once_with(0.5)
+
     def test_task_data_is_private_and_unknown_tasks_return_not_found(self):
         with patch("main.ai_completion", return_value="Challenge reply"):
             task = self.create_task("Private task").json()

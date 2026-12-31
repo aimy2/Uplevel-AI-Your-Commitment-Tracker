@@ -1,6 +1,7 @@
 import logging
 import os
 import secrets
+import time
 from datetime import date, datetime, timedelta
 from typing import Annotated, Literal
 from zoneinfo import ZoneInfo, ZoneInfoNotFoundError
@@ -268,18 +269,25 @@ def ai_completion(messages: list[dict[str, str]], max_tokens: int = 120) -> str:
         if not api_key:
             raise RuntimeError("AI_API_KEY is not configured.")
         endpoint = os.getenv("AI_API_URL") or "https://api.openai.com/v1/chat/completions"
-        response = httpx.post(
-            endpoint,
-            headers={"Authorization": f"Bearer {api_key}"},
-            json={
-                "model": os.getenv("AI_MODEL", "gpt-4o-mini"),
-                "messages": messages,
-                "max_tokens": max_tokens,
-                "temperature": 0.8,
-            },
-            timeout=timeout,
-        )
-        response.raise_for_status()
+        for attempt in range(2):
+            response = httpx.post(
+                endpoint,
+                headers={"Authorization": f"Bearer {api_key}"},
+                json={
+                    "model": os.getenv("AI_MODEL", "gpt-4o-mini"),
+                    "messages": messages,
+                    "max_tokens": max_tokens,
+                    "temperature": 0.8,
+                },
+                timeout=timeout,
+            )
+            try:
+                response.raise_for_status()
+            except httpx.HTTPStatusError as exc:
+                if exc.response.status_code != 503 or attempt == 1:
+                    raise
+                logger.warning("AI provider returned HTTP 503; retrying once.")
+                time.sleep(0.5)
         content = response.json()["choices"][0]["message"]["content"]
     else:
         raise RuntimeError("AI_PROVIDER must be 'api' or 'ollama'.")

@@ -75,7 +75,7 @@ Run backend regression tests from the backend folder:
 
 ```powershell
 Set-Location backend
-..\.venv\Scripts\python.exe -m unittest discover -s . -p "test_*.py" -v
+.\.venv\Scripts\python.exe -m unittest discover -s . -p "test_*.py" -v
 ```
 
 With `AI_PROVIDER=api`, per-task challenges use the Google Gemini OpenAI-compatible endpoint and `AI_API_KEY`; the key stays in the backend environment. `CHAT_PROVIDER=ollama` separately enables local chatbot replies and memory summaries through Ollama, using `OLLAMA_MODEL` (here, `gemma4:e4b`). Ollama must be running at `OLLAMA_URL` for chat. Challenges are generated only for tasks created through the app, not SQL sample rows. Keep `CHAT_PROVIDER=disabled` for cloud deployment. Chat failures are reported while the submitted user message remains saved.
@@ -119,6 +119,51 @@ docker compose down
 ```
 
 This does not turn off Docker Desktop. The frontend Supabase URL and anon key are build-time configuration; never put the backend service-role key or AI API key in frontend variables.
+
+## Deploy and update on Azure Container Apps
+
+The app is deployed as separate frontend and API containers, with images stored in Azure Container Registry (ACR). The API uses Supabase and the configured AI provider; the frontend is served over HTTPS. Container Apps assigns public hostnames, so this README intentionally does not include a deployment URL. Query Azure for the current hostname instead.
+
+These commands build and update existing Container Apps. Replace the placeholders with your Azure resource names and Supabase public project values. The ACR pull identity, Container Apps ingress, backend environment variables, and secrets must already be configured. Keep `SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, and `SCHEDULER_SECRET` in the backend's Azure secret store or Key Vault references; never pass them to the frontend build.
+
+Use an authenticated Azure CLI session (`az login`), Docker, and permission to push to the ACR and update both Container Apps.
+
+```powershell
+$resourceGroup = "<resource-group>"
+$acrName = "<container-registry>"
+$apiApp = "<api-container-app>"
+$webApp = "<frontend-container-app>"
+$imageTag = (git rev-parse --short HEAD)
+$acrLoginServer = az acr show --name $acrName --resource-group $resourceGroup --query loginServer --output tsv
+$apiFqdn = az containerapp show --name $apiApp --resource-group $resourceGroup --query properties.configuration.ingress.fqdn --output tsv
+$webFqdn = az containerapp show --name $webApp --resource-group $resourceGroup --query properties.configuration.ingress.fqdn --output tsv
+$apiUrl = "https://$apiFqdn"
+$webOrigin = "https://$webFqdn"
+
+az acr login --name $acrName
+
+docker build --file backend/Dockerfile --tag "$acrLoginServer/uplevel-api:$imageTag" .
+docker push "$acrLoginServer/uplevel-api:$imageTag"
+az containerapp update --name $apiApp --resource-group $resourceGroup --image "$acrLoginServer/uplevel-api:$imageTag"
+
+docker build --file frontend/Dockerfile --tag "$acrLoginServer/uplevel-web:$imageTag" `
+  --build-arg "VITE_SUPABASE_URL=<supabase-project-url>" `
+  --build-arg "VITE_SUPABASE_ANON_KEY=<public-anon-key>" `
+  --build-arg "VITE_API_URL=$apiUrl" .
+docker push "$acrLoginServer/uplevel-web:$imageTag"
+az containerapp update --name $webApp --resource-group $resourceGroup --image "$acrLoginServer/uplevel-web:$imageTag"
+
+az containerapp update --name $apiApp --resource-group $resourceGroup --set-env-vars "FRONTEND_ORIGIN=$webOrigin"
+```
+
+The Supabase anon key is public and is embedded in the frontend build. Do not use frontend build arguments for private keys. After updating, check the API health endpoint and inspect the current hostnames or logs:
+
+```powershell
+Invoke-RestMethod -Uri "$apiUrl/health"
+az containerapp logs show --name $apiApp --resource-group $resourceGroup --follow
+```
+
+Use a previously tested image tag with `az containerapp update --image` to roll back. Daily reflections are generated only after a trusted scheduler is configured to call the internal generation endpoint; the scheduler is not part of these image-build commands.
 
 ## Features
 
