@@ -1,6 +1,6 @@
 # Uplevel AI
 
-A personal daily quest tracker for Assignment 5: Called It. Plan tomorrow's tasks, record whether you kept each promise, and review your commitment over time. The per-task AI challenger and the separate, memory-enabled chat partner have different prompts and never share conversation context.
+A personal daily quest tracker for Assignment 5: Called It. Plan tomorrow's tasks, record whether you kept each promise, and review your commitment over time. Opt in to share your anonymous weekly score on the leaderboard, compare it with other participants, and reflect on your consistency; your tasks and real identity stay private. The per-task AI challenger and the separate, memory-enabled chat partner have different prompts and never share conversation context.
 
 ## Stack
 
