@@ -110,6 +110,8 @@ Set `VITE_SUPABASE_URL` to the Supabase project root URL (for example, `https://
 
 Open the Vite URL, create an account, and confirm your email if Supabase email confirmation is enabled. All private API requests carry the user's Supabase access token. The backend verifies that token and derives the record owner from it; it ignores client-supplied owner IDs. User data queries use that user's token and Supabase RLS. The server-only service key is reserved for the trusted daily-reflection scheduler.
 
+If signup requires email confirmation, the auth screen can resend the signup confirmation email. A successful signup counts as the first send; up to two sends are available per email address in a page session when signing in to an existing unconfirmed account. Supabase still enforces its own email rate limits.
+
 Run frontend regression tests and the production build from the frontend folder:
 
 ```powershell
@@ -142,6 +144,8 @@ The app is deployed as separate frontend and API containers, with images stored 
 These commands build and update existing Container Apps. Replace the placeholders with your Azure resource names and Supabase public project values. The ACR pull identity, Container Apps ingress, backend environment variables, and secrets must already be configured. Keep `SUPABASE_SERVICE_ROLE_KEY`, `AI_API_KEY`, and `SCHEDULER_SECRET` in the backend's Azure secret store or Key Vault references; never pass them to the frontend build.
 
 Use an authenticated Azure CLI session (`az login`), Docker, and permission to push to the ACR and update both Container Apps.
+
+For a frontend-only change, rebuild, push, and update only the frontend image; the API image does not need to be redeployed unless backend code or API configuration also changed.
 
 ```powershell
 $resourceGroup = "<resource-group>"

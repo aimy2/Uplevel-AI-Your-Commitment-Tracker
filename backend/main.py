@@ -22,7 +22,13 @@ load_dotenv(os.path.join(os.path.dirname(os.path.abspath(__file__)), ".env"))
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("uplevel_ai")
 
-app = FastAPI(title="Uplevel AI API", version="1.0.0")
+app = FastAPI(
+    title="Uplevel AI API",
+    version="1.0.0",
+    docs_url=None,
+    redoc_url=None,
+    openapi_url=None,
+)
 limiter = Limiter(key_func=get_remote_address)
 app.state.limiter = limiter
 app.add_exception_handler(RateLimitExceeded, _rate_limit_exceeded_handler)

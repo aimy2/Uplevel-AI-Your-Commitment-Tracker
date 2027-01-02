@@ -4,7 +4,7 @@
 
 ## Project goal
 
-Build a personalized daily task and commitment tracker for Assignment 5, “Called It.” Each evening, the user creates a fresh list of predictions for tasks they intend to complete the next day. The app saves every task and result in Supabase, shows daily and overall progress, and offers a witty challenger for each task plus an optional local-only chatbot with separate conversation memory.
+Build a personalized daily task and commitment tracker. Each evening, the user creates a fresh list of predictions for tasks they intend to complete the next day. The app saves every task and result in Supabase, shows daily and overall progress, and offers a witty challenger for each task plus an optional local-only chatbot with separate conversation memory.
 
 ## Confirmed product decisions
 
@@ -17,11 +17,12 @@ Build a personalized daily task and commitment tracker for Assignment 5, “Call
 - **Anonymous leaderboard:** Users choose whether to share a weekly commitment score at signup and can change the preference later in Profile. Sharing is off by default. An optional alias is shown; if blank, assign a name such as `Upleveler 1`. Display the alias and percentage; task counts are informational only.
 - **Leaderboard period:** Each seven-day leaderboard cycle runs from Friday evening to the following Friday evening at the configured app-local time. Its task due dates run Saturday through Friday. Score is completed tasks divided by all tasks in the cycle, including pending tasks; rank by percentage only and use alias order for ties. Task counts are informational, not a ranking advantage.
 - **Persistence:** Store tasks, outcomes, profiles, reflections, and leaderboard records in Supabase. Store optional chat threads and summaries in the signed-in user's browser profile only; do not write chat content to Supabase or synchronize it between devices.
+- **Email confirmation:** Allow a successful signup email plus one resend, or up to two resend emails for an existing unconfirmed account, per email address in a page session. Supabase remains responsible for enforcing email delivery rate limits.
 - **Daily reflection:** Generate and save one shared reflection each evening around Maghrib. Show the same reflection to all users, retain its archive, and animate through archived reflections at the top of the app every five minutes.
 
 ## Proposed stack
 
-- **Frontend:** React with JavaScript or TypeScript, HTML, and CSS.
+- **Frontend:** React with JavaScript, Vite, HTML, and CSS (the current implementation).
 - **Backend:** Python FastAPI.
 - **Database and authentication:** Supabase, accessed for application data through the backend and the Supabase Python package.
 - **AI:** A backend provider setting supports the required AI API and optional local Ollama model. Keep provider keys and Supabase service credentials in the backend `.env` file only.
@@ -70,7 +71,7 @@ Enable row-level security and grant the backend service role the access required
 - **Database credentials:** Keep Supabase URL and keys in backend environment variables. Never bundle service-role credentials in frontend code. Prefer user-scoped access for user requests; if the backend uses the service role, apply explicit verified-user ownership filters in every query because the service role bypasses RLS. Restrict service-role use to trusted backend operations.
 - **Input and output handling:** Validate request schemas, field lengths, allowed categories/outcomes, dates, and confidence on the backend. Use the Supabase client’s parameterized operations rather than constructing SQL from user input. Render user and AI text as text, not trusted HTML.
 - **AI and chatbot privacy:** Send only the minimum task context to the cloud API. Chat is off by default and must only call locally running Ollama when explicitly enabled; it must never fall back to the cloud API. Keep chat transcripts and summaries in browser storage only, and never persist their content on the backend or in Supabase. Keep API keys server-side, set reasonable request timeouts and input limits, and do not expose provider error details or secrets in API responses. Keep each user's local chats isolated by account and thread.
-- **Web/API protections:** Restrict CORS to the actual frontend origin, use HTTPS in deployment, avoid logging tokens or private chat/task content, and return generic client-facing errors while logging actionable server-side diagnostics without secrets. Add rate limits to authentication-sensitive, chat, and AI-backed routes before public deployment.
+- **Web/API protections:** Restrict CORS to the actual frontend origin, use HTTPS in deployment, avoid logging tokens or private chat/task content, and return generic client-facing errors while logging actionable server-side diagnostics without secrets. Continue reviewing rate limits on authentication-sensitive, chat, and AI-backed routes now that the app is public.
 - **Scheduled reflection safety:** Make daily generation idempotent with a unique date constraint. Only the trusted scheduler/backend can create or modify global reflections; never accept arbitrary public writes to the shared archive.
 - **Release hygiene:** Keep `.env` out of source control and the submission zip; provide `.env.example` with variable names only. Hide credentials and personal data in screenshots, and review dependencies and deployment configuration before release.
 
@@ -167,6 +168,7 @@ Build a responsive single-page application that calls the backend rather than qu
 8. **Security verification:** Test unauthenticated access, cross-user record access attempts, ownership checks on updates/deletes, RLS behavior, opt-out hiding, CORS restrictions, input limits, and that secrets are absent from frontend assets, logs, screenshots, and the submission.
 9. **Automated regression coverage:** Add and run tests for backend validation, task CRUD and ownership, stats/history, AI provider behavior and failure handling, optional local chat and memory, profile/privacy, weekly boundaries and percentage ranking, reflection security/idempotence, and key frontend flows. Add database-specific integration checks when a test Supabase project is available.
 10. **Local verification and submission:** Run the complete test suites, manually exercise the Supabase-backed workflow, capture the required screenshots, remove secrets and development-only folders from the zip, and check the final submission contents.
+11. **Azure frontend update:** For frontend-only changes, rebuild and deploy the frontend Container App image; the backend image does not need an update unless backend code or API configuration changed.
 
 ## Deferred next stage: deployment
 
@@ -178,25 +180,3 @@ Docker Compose is for local development and testing only; it is not production d
 - Apply and verify the Supabase schema/migration, Auth redirect URLs, and production RLS policies.
 - Configure the daily reflection scheduler, health checks, safe logging, rate limits, backups, and rollback steps.
 - Run production smoke/security checks without exposing secrets, then record the deployment URL and operating instructions.
-
-## Assignment outputs and evidence
-
-The final submission should be a zip named `YourName_Assignment5.zip` containing:
-
-- Backend and frontend source code.
-- `requirements.txt` for Python dependencies.
-- `table.sql` containing the Problem 1 SQL, including table creation, constraints/defaults, RLS and service-role permissions, three sample inserts, and a select query.
-- `.env.example` with variable names only; do not include `.env`, API keys, or Supabase secrets.
-- One PDF with the student’s name, theme, inputs, outputs, and screenshots for each problem.
-
-Capture evidence for:
-
-- **Problem 1:** Supabase table and SQL results, including the three sample rows.
-- **Problem 2:** Backend API input/output, including a clear error for invalid confidence.
-- **Problem 3:** App displaying the same Supabase-backed tasks, outcomes, and score section.
-- **Problem 4:** A saved per-task AI challenge displayed in the app.
-- **Required final dataset screenshot:** At least five Supabase rows, including at least three finished tasks, and the matching app view.
-- **Leaderboard:** Anonymous weekly ranking and profile opt-in/opt-out control, with only consenting aliases and aggregate scores visible.
-- **Ollama bonus only:** Ollama answering in the terminal, the app showing its local-model reply, and a short comparison of API and Ollama responses.
-
-Before creating the zip, remove `.env`, virtual environment folders, and `node_modules`; ensure every screenshot hides keys and secrets; and confirm the app can be explained and demonstrated.

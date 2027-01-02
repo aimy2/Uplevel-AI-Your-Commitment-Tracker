@@ -13,7 +13,9 @@ const { mockAuth, mockSession } = vi.hoisted(() => {
     mockAuth: {
       getSession: vi.fn(),
       onAuthStateChange: vi.fn(),
+      signInWithPassword: vi.fn(),
       signUp: vi.fn(),
+      resend: vi.fn(),
       signOut: vi.fn(),
     },
   };
@@ -105,7 +107,9 @@ describe("optional local chatbot UI", () => {
   beforeEach(() => {
     window.localStorage.clear();
     mockAuth.getSession.mockResolvedValue({ data: { session: mockSession }, error: null });
+    mockAuth.signInWithPassword.mockResolvedValue({ data: {}, error: null });
     mockAuth.signUp.mockResolvedValue({ data: { session: null }, error: null });
+    mockAuth.resend.mockResolvedValue({ error: null });
     mockAuth.onAuthStateChange.mockReturnValue({
       data: { subscription: { unsubscribe: vi.fn() } },
     });
@@ -259,5 +263,34 @@ describe("optional local chatbot UI", () => {
         options: { data: { display_name: "", share_weekly_score: true } },
       });
     });
+    fireEvent.click(await screen.findByRole("button", { name: "Resend confirmation email" }));
+
+    await waitFor(() => {
+      expect(mockAuth.resend).toHaveBeenCalledWith({
+        type: "signup",
+        email: "hunter@example.test",
+      });
+    });
+    expect(screen.getByRole("button", { name: "No confirmation emails remaining" })).toBeDisabled();
+  });
+
+  it("offers up to two confirmation emails for an unconfirmed existing account", async () => {
+    mockAuth.getSession.mockResolvedValue({ data: { session: null }, error: null });
+    mockAuth.signInWithPassword.mockResolvedValue({
+      data: {},
+      error: { code: "email_not_confirmed", message: "Email not confirmed" },
+    });
+    render(<App />);
+
+    fireEvent.change(await screen.findByLabelText("Email"), { target: { value: "hunter@example.test" } });
+    fireEvent.change(screen.getByLabelText("Password"), { target: { value: "correct-horse-battery" } });
+    fireEvent.click(screen.getByRole("button", { name: "Sign in" }));
+
+    fireEvent.click(await screen.findByRole("button", { name: "Resend confirmation email" }));
+    await waitFor(() => expect(mockAuth.resend).toHaveBeenCalledTimes(1));
+    fireEvent.click(screen.getByRole("button", { name: "Resend confirmation email" }));
+    await waitFor(() => expect(mockAuth.resend).toHaveBeenCalledTimes(2));
+
+    expect(screen.getByRole("button", { name: "No confirmation emails remaining" })).toBeDisabled();
   });
 });

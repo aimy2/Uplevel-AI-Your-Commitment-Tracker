@@ -147,6 +147,11 @@ function AuthScreen() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState("");
   const [error, setError] = useState("");
+  const [confirmationEmail, setConfirmationEmail] = useState("");
+  const [confirmationSends, setConfirmationSends] = useState({});
+  const confirmationSendCount = confirmationEmail
+    ? confirmationSends[confirmationEmail.toLowerCase()] || 0
+    : 0;
 
   async function submit(event) {
     event.preventDefault();
@@ -164,11 +169,47 @@ function AuthScreen() {
             });
       if (result.error) {
         setError(result.error.message);
+        if (mode === "signin" && result.error.code === "email_not_confirmed") {
+          const pendingEmail = email.trim();
+          setConfirmationEmail(pendingEmail);
+          setNotice("Confirm your email before signing in. You can request up to two confirmation emails in this session.");
+        }
         return;
       }
       if (mode === "signup" && !result.data.session) {
-        setNotice("Check your email to confirm your account, then sign in.");
+        const pendingEmail = email.trim();
+        const emailKey = pendingEmail.toLowerCase();
+        setConfirmationEmail(pendingEmail);
+        setConfirmationSends((current) => ({
+          ...current,
+          [emailKey]: Math.max(current[emailKey] || 0, 1),
+        }));
+        setNotice("Check your email to confirm your account. You can request one more confirmation email in this session.");
       }
+    } catch (requestError) {
+      setError("Could not reach the authentication service. Check your connection and try again.");
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function resendConfirmation() {
+    if (!confirmationEmail || confirmationSendCount >= 2) return;
+    const emailKey = confirmationEmail.toLowerCase();
+    setBusy(true);
+    setError("");
+    setNotice("");
+    try {
+      const result = await supabase.auth.resend({ type: "signup", email: confirmationEmail });
+      if (result.error) {
+        setError(result.error.message);
+        return;
+      }
+      setConfirmationSends((current) => ({
+        ...current,
+        [emailKey]: (current[emailKey] || 0) + 1,
+      }));
+      setNotice("Confirmation email requested. Check your inbox and spam folder.");
     } catch (requestError) {
       setError("Could not reach the authentication service. Check your connection and try again.");
     } finally {
@@ -218,6 +259,16 @@ function AuthScreen() {
               {busy ? "One moment…" : mode === "signin" ? "Sign in" : "Create account"}
               <ChevronRight size={17} />
             </button>
+            {confirmationEmail && (
+              <button
+                type="button"
+                className="button button-secondary button-wide"
+                onClick={resendConfirmation}
+                disabled={busy || confirmationSendCount >= 2}
+              >
+                {confirmationSendCount >= 2 ? "No confirmation emails remaining" : "Resend confirmation email"}
+              </button>
+            )}
           </form>
           <p className="auth-switch">
             {mode === "signin" ? "New to Uplevel AI?" : "Already have an account?"}
